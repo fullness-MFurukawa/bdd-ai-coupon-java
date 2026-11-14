@@ -9,7 +9,7 @@ Java と Cucumber-JVM で実行します。
 | 言語 | リポジトリ |
 |------|-----------|
 | Java | bdd-ai-coupon-java（本リポジトリ） |
-| C# | bdd-ai-coupon-csharp（予定） |
+| C# | [bdd-ai-coupon-cs](https://github.com/fullness-MFurukawa/bdd-ai-coupon-cs) |
 | Python | bdd-ai-coupon-python（予定） |
 
 ---
@@ -20,7 +20,8 @@ Java と Cucumber-JVM で実行します。
 |----|---------|
 | 第2回 | [仕様がそのまま品質基準になる——AIと作るGherkin（ガーキン）入門](https://note.com/fullness_dev/n/n8afa12c67ee3) |
 | 第3回 | [仕様から実装へ（Java編-①）——.feature を実行するコードを AI に生成させる](https://note.com/fullness_dev/n/n4b1c552f1686) |
-| 第4回 | 仕様から実装へ（Java編-②）——シナリオを成功させる処理を AI に生成させる |
+| 第4回 | [仕様から実装へ（Java編-②）——シナリオを成功させる処理を AI に生成させる](https://note.com/fullness_dev/n/na7f3a9d9780a) |
+| 第5回 | [仕様から実装へ（Java編-③）——残りのシナリオをすべて成功させる](https://note.com/fullness_dev/n/n6b59063a19d6) |
 
 記事の公開時点のコードは、タグから取得できます。記事の手順に沿って実行する場合は、
 対応するタグをチェックアウトしてください。
@@ -30,12 +31,14 @@ git clone https://github.com/fullness-MFurukawa/bdd-ai-coupon-java.git
 cd bdd-ai-coupon-java
 git checkout v3   # 第3回の公開時点
 git checkout v4   # 第4回の公開時点
+git checkout v5   # 第5回の公開時点
 ```
 
 | タグ | 状態 |
 |------|------|
 | `v3` | ドメインモデルのスケルトンとステップ定義のひな型。15ステップが定義済みで、最初のステップが pending で停止する |
 | `v4` | ドメインモデルとステップ定義に処理を実装。シナリオ「購入金額が最低購入金額に 1 円足りない場合はクーポンを使えない」が成功する |
+| `v5` | 第2回で生成した .feature の全体（15シナリオ）を対象に実装。すべてのシナリオが成功する。業務上の判断を記録する `docs/decisions.md` を追加 |
 
 ---
 
@@ -93,10 +96,10 @@ gradlew.bat test
 
 `build.gradle.kts` には Cucumber の出力設定（`cucumber.plugin=pretty`）を記述しています。
 テストを実行すると、`.feature` の各ステップが実行結果とともに表示されます。
-テストが成功した後に再度実行する場合は、`--rerun-tasks` を付けてください。
+テストが成功した後に再度実行する場合は、`cleanTest` を付けてください。
 
 ```bash
-./gradlew test --rerun-tasks
+./gradlew cleanTest test
 ```
 
 ---
@@ -106,7 +109,8 @@ gradlew.bat test
 ```
 bdd-ai-coupon-java/
 ├── docs/
-│   └── glossary.md                       対訳表（ユビキタス言語と実装名の対応）
+│   ├── glossary.md                       対訳表（ユビキタス言語と実装名の対応）
+│   └── decisions.md                      業務上の判断の記録
 ├── src/
 │   ├── main/java/jp/co/fullness/coupon/
 │   │   └── domain/
@@ -126,7 +130,8 @@ bdd-ai-coupon-java/
 
 - 値オブジェクトは `record` で実装します
 - エンティティとドメインサービスは Lombok を使用します。`@Data` と `@Setter` は使用しません
-- エンティティには、状態を変更するメソッドではなく、業務上の判断を表すメソッドを持たせます
+- エンティティには、業務上の判断を表すメソッドを持たせます。買い物かごはクーポンの適用とポイントの利用の状態を持ち、
+  状態を変更するメソッドは `.feature` の操作に対応するものに限ります
 - クーポンを使えないことは業務上の正常な結果として `CouponApplicationResult` で返し、
   業務上の制約に反する値は `DomainException` で報告します
 - ドメイン層は Spring に依存させません
@@ -136,12 +141,16 @@ Web API とデータベースへの接続を追加するために加えたもの
 
 ---
 
-## 対訳表
+## 対訳表と判断の記録
 
-ユビキタス言語は日本語、Java のクラス名は英語になります。訳し方が人によって異なるため、
+ユビキタス言語は日本語、Java のクラス名は英語になります。訳し方が一つに決まらないため、
 どの用語をどの名前で実装するかを [docs/glossary.md](docs/glossary.md) にまとめています。
 
 他の言語のリポジトリにも同じ表を配置しています。言語ごとに変わるのは実装名の列だけです。
+
+`.feature` に記述されていない事項のうち、業務上の判断として定めたもの（判定の順序、
+エラーメッセージの生成方法、端数の扱いなど）は [docs/decisions.md](docs/decisions.md) に記録しています。
+Claude Code は判断が必要な箇所でこのファイルを参照し、記録が無い場合だけ質問します。
 
 ---
 

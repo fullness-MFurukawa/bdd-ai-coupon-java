@@ -6,23 +6,37 @@ import jp.co.fullness.coupon.domain.exception.DomainException;
 
 /**
  * 会員ランク。
+ * 割引率は会員ランクごとに定め、すべてのクーポンで共通とする。
  */
 public enum MembershipRank {
 
 	/** 一般 */
-	GENERAL("一般"),
+	GENERAL("一般", new DiscountRate(5)),
 
 	/** ゴールド */
-	GOLD("ゴールド"),
+	GOLD("ゴールド", new DiscountRate(10)),
 
 	/** プラチナ */
-	PLATINUM("プラチナ");
+	PLATINUM("プラチナ", new DiscountRate(15));
 
 	/** 会員ランクの名称 */
 	private final String displayName;
 
-	MembershipRank(String displayName) {
+	/** 割引率 */
+	private final DiscountRate discountRate;
+
+	MembershipRank(String displayName, DiscountRate discountRate) {
 		this.displayName = displayName;
+		this.discountRate = discountRate;
+	}
+
+	/**
+	 * 割引率。
+	 *
+	 * @return この会員ランクに適用する割引率
+	 */
+	public DiscountRate getDiscountRate() {
+		return discountRate;
 	}
 
 	/**

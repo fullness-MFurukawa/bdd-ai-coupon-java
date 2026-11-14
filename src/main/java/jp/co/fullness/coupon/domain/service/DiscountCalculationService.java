@@ -6,6 +6,8 @@ import java.util.Locale;
 import jp.co.fullness.coupon.domain.model.Cart;
 import jp.co.fullness.coupon.domain.model.Coupon;
 import jp.co.fullness.coupon.domain.model.CouponApplicationResult;
+import jp.co.fullness.coupon.domain.model.DiscountRate;
+import jp.co.fullness.coupon.domain.model.Money;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -26,7 +28,7 @@ public class DiscountCalculationService {
 	 * @param coupon クーポン
 	 * @param cart 買い物かご
 	 * @param now 現在日時
-	 * @return 適用結果
+	 * @return 適用結果（適用できない場合、買い物かごの状態は変更しない）
 	 */
 	public CouponApplicationResult apply(Coupon coupon, Cart cart, LocalDateTime now) {
 		// 有効期限が切れたクーポンは、金額の条件を確認するまでもなく使えないことを優先して伝える
@@ -38,7 +40,29 @@ public class DiscountCalculationService {
 					coupon.getMinimumPurchaseAmount().amount());
 			return CouponApplicationResult.failure(errorMessage, cart.getTotalAmount());
 		}
-		throw new UnsupportedOperationException("未実装");
+		DiscountRate discountRate = cart.getMembershipRank().getDiscountRate();
+		Money discountAmount = calculateDiscount(coupon, cart);
+		boolean maximumDiscountApplied = discountRate.applyTo(cart.getTotalAmount())
+				.isGreaterThan(coupon.getMaximumDiscountAmount());
+		boolean pointUsageCancelled = cart.isUsingPoints();
+		cart.applyCoupon(coupon, discountAmount);
+		return CouponApplicationResult.success(discountRate, discountAmount, cart.getPaymentAmount(),
+				maximumDiscountApplied, pointUsageCancelled);
+	}
+
+	/**
+	 * 割引額を計算する。
+	 *
+	 * @param coupon クーポン
+	 * @param cart 買い物かご
+	 * @return 会員ランクの割引率を購入金額に適用した割引額（1 円未満は切り捨て、割引上限額を超えない）
+	 */
+	public Money calculateDiscount(Coupon coupon, Cart cart) {
+		Money discountAmount = cart.getMembershipRank().getDiscountRate().applyTo(cart.getTotalAmount());
+		if (discountAmount.isGreaterThan(coupon.getMaximumDiscountAmount())) {
+			return coupon.getMaximumDiscountAmount();
+		}
+		return discountAmount;
 	}
 
 	/**

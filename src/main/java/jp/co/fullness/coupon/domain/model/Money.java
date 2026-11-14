@@ -26,4 +26,25 @@ public record Money(long amount) {
 		return amount < other.amount;
 	}
 
+	/**
+	 * 金額が他の金額より多いか。
+	 *
+	 * @param other 比較する金額
+	 * @return この金額が比較する金額より多い場合は {@code true}
+	 */
+	public boolean isGreaterThan(Money other) {
+		return amount > other.amount;
+	}
+
+	/**
+	 * 金額の差。
+	 *
+	 * @param other 差し引く金額
+	 * @return この金額から差し引く金額を差し引いた金額
+	 * @throws DomainException 差が負になる場合
+	 */
+	public Money subtract(Money other) {
+		return new Money(amount - other.amount);
+	}
+
 }
