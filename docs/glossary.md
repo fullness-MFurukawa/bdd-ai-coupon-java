@@ -72,6 +72,26 @@
 | 金額の値 | 属性 | `Money` | `amount` | 型は `long`（円単位） |
 | 券種コードの値 | 属性 | `CouponCode` | `value` | 型は `String` |
 | 有効期限の日付 | 属性 | `ExpirationDate` | `date` | 型は `LocalDate` |
+| クーポンのリポジトリ | リポジトリ | `CouponRepository` | | ドメイン層のインターフェース |
+| クーポンを保存する | メソッド | `CouponRepository` | `save(Coupon)` | 戻り値は無し。引数の名前は `coupon`。クーポンの現在の状態を保存する。クーポンの同一性は券種コードで決まるため、同じ券種コードのクーポンが保存されている場合は上書きする（業務上の判断ではなく、リポジトリの設計上の取り決め） |
+| 券種コードでクーポンを取得する | メソッド | `CouponRepository` | `findByCouponCode(CouponCode)` | 戻り値は `Optional<Coupon>`。引数の名前は `couponCode`。該当するものが無い場合は空の `Optional` を返す |
+| クーポンのリポジトリの実装 | リポジトリの実装 | `CouponRepositoryImpl` | | `CouponJpaRepository` に委譲する |
+| クーポンの永続化用のクラス | 永続化用のクラス | `CouponJpaEntity` | | JPA の `@Entity`。ドメインのエンティティと区別するため `Jpa` を付ける |
+| クーポンから永続化用のクラスに変換する | メソッド | `CouponJpaEntity` | `from(Coupon)` | 静的ファクトリ。引数の名前は `coupon` |
+| 永続化用のクラスからクーポンに変換する | メソッド | `CouponJpaEntity` | `toDomain()` | 戻り値は `Coupon` |
+| Spring Data のリポジトリ | Spring Data のリポジトリ | `CouponJpaRepository` | | `JpaRepository<CouponJpaEntity, String>` を継承する |
+
+## 永続化
+
+クーポンは `coupons` テーブルに保存します。テーブル名は、ほかの言語でも同じテーブル定義を使用するため、
+各言語のフレームワークの慣習に合う複数形とします。テーブルは `CouponJpaEntity` の定義から Hibernate が生成します。
+
+| ユビキタス言語 | テーブル名 | 列名 | 列の型 | 属性（`CouponJpaEntity`） | 備考 |
+|---|---|---|---|---|---|
+| 券種コード | `coupons` | `coupon_code` | `VARCHAR(255)` | `couponCode`（`String`） | 主キー。最大長に業務上の上限は定めていない。255 は JPA の既定値 |
+| 最低購入金額 | `coupons` | `minimum_purchase_amount` | `BIGINT` | `minimumPurchaseAmount`（`long`） | 円単位。`NOT NULL` |
+| 割引上限額 | `coupons` | `maximum_discount_amount` | `BIGINT` | `maximumDiscountAmount`（`long`） | 円単位。`NOT NULL` |
+| 有効期限 | `coupons` | `expiration_date` | `DATE` | `expirationDate`（`LocalDate`） | `NOT NULL` |
 
 ## ステップ定義
 
@@ -138,11 +158,16 @@
 | 会員ランク | `membershipRank` | `MembershipRank` | 会員ランクは {string} である |
 | 購入金額 | `totalAmount` | `Money` | カートの購入金額は {int} 円である |
 | 適用結果 | `result` | `CouponApplicationResult` | クーポン {string} を適用する |
-| クーポン | `coupon` | `Coupon` | （最初に必要になったステップで生成する） |
+| クーポン | `coupon` | `Coupon` | （最初に必要になったステップで生成し、`couponRepository` に保存する） |
 | 買い物かご | `cart` | `Cart` | （最初に必要になったステップで生成する） |
 | ポイントの利用結果 | `pointUsageResult` | `PointUsageResult` | ポイントを {int} ポイント利用する |
 | エラーメッセージ | `errorMessage` | `String` | 最後に行った操作（クーポンの適用、ポイントの利用）の結果から設定する |
 | 割引計算 | `discountCalculationService` | `DiscountCalculationService` | （フィールドの宣言時に生成する） |
+| クーポンのリポジトリ | `couponRepository` | `CouponRepository` | （コンストラクタで Spring から受け取る） |
+| テーブルを空にするために使用する JdbcTemplate | `jdbcTemplate` | `JdbcTemplate` | （コンストラクタで Spring から受け取る） |
+
+クーポンを使用するステップでは、ステップ文の券種コードで `couponRepository` からクーポンを取得します。
+シナリオの開始時に、`@Before` を付与した `clearCouponTable`（テーブルを空にする）で `coupons` テーブルを空にします。
 
 「割引額の端数は切り捨てる」は、ドメインの計算で切り捨てに固定しているため、ステップ定義では何もしません
 （`docs/decisions.md` の 11）。「ポイントを利用しない」は、買い物かごの利用ポイントの初期値が 0 ポイントであるため、
