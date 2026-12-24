@@ -16,7 +16,7 @@
 | クーポン | エンティティ | `Coupon` | | 識別子は券種コード |
 | 買い物かご | エンティティ | `Cart` | | |
 | 割引計算 | ドメインサービス | `DiscountCalculationService` | | |
-| クーポンを適用する | メソッド | `DiscountCalculationService` | `apply(Coupon, Cart, LocalDateTime)` | 戻り値は `CouponApplicationResult`、引数の名前は `coupon`、`cart`、`now`、ステップ定義はこれを呼び出す。判定は有効期限、最低購入金額の順に行い、両方を満たさない場合は有効期限切れのメッセージを返す。適用できない場合は `CouponApplicationResult.failure` を返し、買い物かごの状態は変更しない。適用できる場合は `calculateDiscount` で割引額を求めて `Cart.applyCoupon` を呼び出し、`CouponApplicationResult.success` を返す |
+| クーポンを適用する | メソッド | `DiscountCalculationService` | `apply(Coupon, Cart, LocalDateTime)` | 戻り値は `CouponApplicationResult`、引数の名前は `coupon`、`cart`、`now`、ステップ定義はこれを呼び出す。判定は有効期限、最低購入金額の順に行い、両方を満たさない場合は有効期限切れのメッセージを返す。適用できない場合は、買い物かごの支払金額（`Cart.getPaymentAmount`）を渡して `CouponApplicationResult.failure` を返し、買い物かごの状態は変更しない。適用できる場合は `calculateDiscount` で割引額を求めて `Cart.applyCoupon` を呼び出し、`CouponApplicationResult.success` を返す |
 | 割引額を計算する | メソッド | `DiscountCalculationService` | `calculateDiscount(Coupon, Cart)` | 戻り値は `Money`、引数の名前は `coupon`、`cart`。会員ランクの割引率を購入金額に適用し（`DiscountRate.applyTo`、端数は切り捨て）、割引上限額を超える場合は割引上限額とする |
 | クーポンが使えるか | メソッド | `DiscountCalculationService` | `canApply(Coupon, Cart, LocalDateTime)` | 戻り値は `boolean`、引数の名前は `coupon`、`cart`、`now`。`Coupon.isValidOn` と `Coupon.isSatisfiedBy` の両方が `true` の場合に `true` |
 | 金額が他の金額より少ないか | メソッド | `Money` | `isLessThan(Money)` | 戻り値は `boolean`、引数の名前は `other` |
@@ -24,7 +24,7 @@
 | 最低購入金額を満たすか | メソッド | `Coupon` | `isSatisfiedBy(Money)` | 引数は購入金額で、名前は `totalAmount`。購入金額が最低購入金額以上であれば `true` |
 | クーポンが有効期限内か | メソッド | `Coupon` | `isValidOn(LocalDateTime)` | 引数の名前は `dateTime`。引数の日時を日付に変換し、`ExpirationDate.isValidOn` に委譲する |
 | 同一のクーポンか | メソッド | `Coupon` | `equals`、`hashCode` | 券種コードが等しければ同一とみなす。`@EqualsAndHashCode(onlyExplicitlyIncluded = true)` と `couponCode` への `@EqualsAndHashCode.Include` で実装する |
-| 適用の失敗 | メソッド | `CouponApplicationResult` | `failure(String, Money)` | 静的ファクトリ。引数の名前は `errorMessage`、`totalAmount`。成否は `false`、割引率は 0%、割引額は 0 円、支払金額は購入金額、割引上限の適用とポイントの利用の解除は `false` とする |
+| 適用の失敗 | メソッド | `CouponApplicationResult` | `failure(String, Money)` | 静的ファクトリ。引数の名前は `errorMessage`、`paymentAmount`。成否は `false`、割引率は 0%、割引額は 0 円、支払金額は渡された金額（買い物かごの支払金額）、割引上限の適用とポイントの利用の解除は `false` とする |
 | 最低購入金額未満のエラーメッセージ | 文言 | `DiscountCalculationService` | | 「{最低購入金額} 円以上のお買い上げでご利用いただけます」。金額はクーポンの最低購入金額から生成し、3桁ごとにカンマで区切る（例：5,000）。書式は `Locale.JAPAN` を指定して生成する |
 | 有効期限切れのエラーメッセージ | 文言 | `DiscountCalculationService` | | 「このクーポンは有効期限が切れています」 |
 | 適用の成功 | メソッド | `CouponApplicationResult` | `success(DiscountRate, Money, Money, boolean, boolean)` | 静的ファクトリ。引数の名前は `discountRate`、`discountAmount`、`paymentAmount`、`maximumDiscountApplied`、`pointUsageCancelled`。成否は `true`、エラーメッセージは `null` とする |
