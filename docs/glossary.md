@@ -3,7 +3,7 @@
 ユビキタス言語（日本語）と、Java の実装名の対応を定めます。クラス名・属性名・メソッド名は、
 この表に従って記述します。表に無い用語が必要になった場合は、名前を定める前に確認してください。
 
-対象は、`src/test/resources/features/coupon.feature` の背景と、すべてのシナリオに必要な範囲です。
+対象は、`src/test/resources/features/acceptance/coupon.feature` の背景と、すべてのシナリオに必要な範囲です。
 シナリオを追加するたびに、この表も更新します。
 
 | ユビキタス言語 | 分類 | クラス | 属性・メソッド | 備考 |
@@ -84,7 +84,8 @@
 
 ## ステップ定義
 
-ステップ定義は、テスト側の `jp.co.fullness.coupon` パッケージの `CouponSteps` クラスに記述します。
+受け入れテストのステップ定義は、テスト側の `jp.co.fullness.coupon.acceptance` パッケージの `CouponSteps` クラスに
+記述します。起動クラスは、同じパッケージの `RunAcceptanceTest` です。
 アノテーションには `.feature` のステップ文をそのまま使用し、メソッド名は次の表に従います。
 `{string}` と `{int}` は Cucumber のパラメータで、それぞれ `String` と `int` の引数になります。
 

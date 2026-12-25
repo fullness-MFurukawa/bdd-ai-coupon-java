@@ -1,4 +1,4 @@
-package jp.co.fullness.coupon;
+package jp.co.fullness.coupon.acceptance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

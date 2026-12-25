@@ -72,5 +72,5 @@
 - リポジトリのインターフェースは `jp.co.fullness.coupon.domain.repository` に配置する
 - ファクトリのインターフェースと実装クラスは `jp.co.fullness.coupon.domain.factory` に配置する
 - アダプタのインターフェースは `jp.co.fullness.coupon.shared` に配置する
-- ステップ定義と起動クラスは、テスト側の `jp.co.fullness.coupon` に配置する
+- テストのステップ定義と起動クラスのパッケージは、`docs/testing.md` に従う
 - 上記以外のパッケージを新たに作成する場合は、作成する前に確認する
