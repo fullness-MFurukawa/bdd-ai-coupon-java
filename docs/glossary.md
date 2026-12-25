@@ -43,6 +43,15 @@
 | ポイントを利用する | メソッド | `Cart` | `usePoints(Points, PointRate)` | 状態を変更する。引数の名前は `points`、`pointRate`。戻り値は `PointUsageResult`。クーポンの適用中は失敗し、状態を変更しない |
 | クーポン適用中か | メソッド | `Cart` | `isCouponApplied()` | 戻り値は `boolean` |
 | ポイント利用中か | メソッド | `Cart` | `isUsingPoints()` | 戻り値は `boolean`。利用ポイントが 1 以上であれば `true` |
+| クーポンのリポジトリ | リポジトリ | `CouponRepository` | | インターフェース。`domain.repository` に配置し、実装クラスはインフラストラクチャ層に配置する |
+| クーポンを保存する | メソッド | `CouponRepository` | `save(Coupon)` | 戻り値は `void`、引数の名前は `coupon`。クーポンの現在の状態を保存する。同じ券種コードのクーポンが保存済みの場合は、渡されたクーポンで置き換える。これは業務上の判断ではなく、クーポンの同一性が券種コードで決まることに基づく、リポジトリの設計上の取り決めである |
+| 券種コードでクーポンを取得する | メソッド | `CouponRepository` | `findByCouponCode(CouponCode)` | 戻り値は `Optional<Coupon>`、引数の名前は `couponCode`。該当するクーポンが無い場合は空の `Optional` を返す |
+| クーポンのファクトリ | ファクトリ | `CouponFactory` | | インターフェース。`domain.factory` に配置する |
+| クーポンのファクトリの実装 | ファクトリ | `CouponFactoryImpl` | | `CouponFactory` の実装クラス。`domain.factory` に配置し、Spring のアノテーションを付与しない |
+| クーポンを構築する | メソッド | `CouponFactory` | `create(String, long, long, LocalDate)` | 戻り値は `Coupon`、引数の名前は `couponCode`、`minimumPurchaseAmount`、`maximumDiscountAmount`、`expirationDate`。値オブジェクトを生成し、クーポンを構築する。制約に反する値の場合は、値オブジェクトが `DomainException` をスローする |
+| アダプタ | アダプタ | `Adapter<D, T>` | | インターフェース。`shared` に配置し、実装クラスは DTO を定義した層に配置する。型引数 `D` はドメインオブジェクト、`T` は他層の DTO を表す |
+| ドメインオブジェクトから DTO に変換する | メソッド | `Adapter<D, T>` | `toDto(D)` | 戻り値は `T`、引数の名前は `domain` |
+| DTO からドメインオブジェクトに変換する | メソッド | `Adapter<D, T>` | `toDomain(T)` | 戻り値は `D`、引数の名前は `dto`。実装クラスは、ファクトリを呼び出して集約を構築する |
 | 業務ルール違反 | 例外 | `DomainException` | `DomainException(String)`、`DomainException(String, Throwable)` | `RuntimeException` を継承、値オブジェクトやエンティティの制約に反する値を渡された場合にスローする。原因となる例外を包む場合は第2のコンストラクタを使用する |
 | 券種コード | 属性 | `Coupon` | `couponCode` | 型は `CouponCode` |
 | 最低購入金額 | 属性 | `Coupon` | `minimumPurchaseAmount` | 型は `Money` |
@@ -114,7 +123,9 @@
 `.feature` で「かつ」と記述されたステップは、直前のステップと同じ種別（`@前提` または `@ならば`）で
 定義します。ただし、`.feature` の「前提」と「もし」の両方に現れる「ポイントを {int} ポイント利用する」は操作として
 `@もし` で、「前提」の位置にも現れる「ポイントによる値引き額は {int} 円である」「支払金額は {int} 円である」は
-検証として `@ならば` で定義します（Cucumber はステップの種別を区別せずに照合します）。金額は `{int}` で受け取り、`int` の引数とします。`Money` への変換はステップ定義の中で行います。
+検証として `@ならば` で定義します（Cucumber はステップの種別を区別せずに照合します）。金額は `{int}` で受け取り、`int` の引数とします。
+最低購入金額と割引上限額の `Money` への変換は `CouponFactory` が行い、それ以外の金額の `Money` への変換は
+ステップ定義の中で行います。
 日付と日時は `{string}` で受け取り、`LocalDate` と `LocalDateTime` への変換もステップ定義の中で行います。
 `.feature` の書式は、日付が `yyyy-MM-dd`、日時が `yyyy-MM-dd HH:mm:ss` です。書式は `DateTimeFormatter` の
 定数として `CouponSteps` に定義します。
@@ -128,21 +139,22 @@
 
 | 用語 | フィールド | 型 | 設定するステップ |
 |---|---|---|---|
-| 券種コード | `couponCode` | `CouponCode` | クーポン {string} が存在する |
-| 最低購入金額 | `minimumPurchaseAmount` | `Money` | クーポン {string} の最低購入金額は {int} 円である |
-| 割引上限額 | `maximumDiscountAmount` | `Money` | クーポン {string} の割引上限額は {int} 円である |
-| 有効期限 | `expirationDate` | `ExpirationDate` | クーポン {string} の有効期限は {string} である |
+| 券種コード | `couponCode` | `String` | クーポン {string} が存在する |
+| 最低購入金額 | `minimumPurchaseAmount` | `long` | クーポン {string} の最低購入金額は {int} 円である |
+| 割引上限額 | `maximumDiscountAmount` | `long` | クーポン {string} の割引上限額は {int} 円である |
+| 有効期限 | `expirationDate` | `LocalDate` | クーポン {string} の有効期限は {string} である |
 | ポイントの換算における、ポイント数 | `pointRatePoints` | `int` | ポイントは {int} ポイントを {int} 円として計算する |
 | ポイントの換算における、ポイント数に相当する金額（円） | `pointRateYen` | `int` | ポイントは {int} ポイントを {int} 円として計算する |
 | 現在日時 | `now` | `LocalDateTime` | 現在日時は {string} である |
 | 会員ランク | `membershipRank` | `MembershipRank` | 会員ランクは {string} である |
 | 購入金額 | `totalAmount` | `Money` | カートの購入金額は {int} 円である |
 | 適用結果 | `result` | `CouponApplicationResult` | クーポン {string} を適用する |
-| クーポン | `coupon` | `Coupon` | （最初に必要になったステップで生成する） |
+| クーポン | `coupon` | `Coupon` | （最初に必要になったステップで、`CouponFactory` を使用して構築する） |
 | 買い物かご | `cart` | `Cart` | （最初に必要になったステップで生成する） |
 | ポイントの利用結果 | `pointUsageResult` | `PointUsageResult` | ポイントを {int} ポイント利用する |
 | エラーメッセージ | `errorMessage` | `String` | 最後に行った操作（クーポンの適用、ポイントの利用）の結果から設定する |
 | 割引計算 | `discountCalculationService` | `DiscountCalculationService` | （フィールドの宣言時に生成する） |
+| クーポンのファクトリ | `couponFactory` | `CouponFactory` | （フィールドの宣言時に `CouponFactoryImpl` を生成する） |
 
 「割引額の端数は切り捨てる」は、ドメインの計算で切り捨てに固定しているため、ステップ定義では何もしません
 （`docs/decisions.md` の 11）。「ポイントを利用しない」は、買い物かごの利用ポイントの初期値が 0 ポイントであるため、
@@ -199,10 +211,10 @@
 クーポンを追加したとき、文言の数値もそれに合わせて変わるべきだという判断です。カンマ区切りも `.feature` の
 記述に合わせます。
 
-**`.feature` に記述されていない振る舞いは、`CLAUDE.md` の例外の方針に従います。**
+**`.feature` に記述されていない振る舞いは、`docs/architecture.md` の「例外」に従います。**
 負の金額や、該当しない会員ランクの名称は、業務の場面では起こりえないプログラムの誤りです。これらの扱いは
-`.feature` には記述されていませんが、「推測で補わない」の対象となる業務上の判断ではなく、`CLAUDE.md` の
-「例外の方針」で定めた `DomainException` のスローにあたります。開発者に確認せずに実装してください。
+`.feature` には記述されていませんが、「推測で補わない」の対象となる業務上の判断ではなく、
+`docs/architecture.md` の「例外」で定めた `DomainException` のスローにあたります。開発者に確認せずに実装してください。
 
 **他の言語でも、この表の左の2列は変わりません。**
 対訳表の左の2列、すなわちユビキタス言語と分類は、実装する言語に依存しません。

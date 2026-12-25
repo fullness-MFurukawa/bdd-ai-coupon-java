@@ -9,12 +9,13 @@ import java.time.format.DateTimeFormatter;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
+import jp.co.fullness.coupon.domain.factory.CouponFactory;
+import jp.co.fullness.coupon.domain.factory.CouponFactoryImpl;
 import jp.co.fullness.coupon.domain.model.Cart;
 import jp.co.fullness.coupon.domain.model.Coupon;
 import jp.co.fullness.coupon.domain.model.CouponApplicationResult;
 import jp.co.fullness.coupon.domain.model.CouponCode;
 import jp.co.fullness.coupon.domain.model.DiscountRate;
-import jp.co.fullness.coupon.domain.model.ExpirationDate;
 import jp.co.fullness.coupon.domain.model.MembershipRank;
 import jp.co.fullness.coupon.domain.model.Money;
 import jp.co.fullness.coupon.domain.model.PointRate;
@@ -36,17 +37,20 @@ public class CouponSteps {
 	/** 割引計算 */
 	private final DiscountCalculationService discountCalculationService = new DiscountCalculationService();
 
+	/** クーポンのファクトリ */
+	private final CouponFactory couponFactory = new CouponFactoryImpl();
+
 	/** 券種コード */
-	private CouponCode couponCode;
+	private String couponCode;
 
 	/** 最低購入金額 */
-	private Money minimumPurchaseAmount;
+	private long minimumPurchaseAmount;
 
 	/** 割引上限額 */
-	private Money maximumDiscountAmount;
+	private long maximumDiscountAmount;
 
 	/** 有効期限 */
-	private ExpirationDate expirationDate;
+	private LocalDate expirationDate;
 
 	/** ポイントの換算における、ポイント数 */
 	private int pointRatePoints;
@@ -85,7 +89,7 @@ public class CouponSteps {
 	 */
 	@前提("クーポン {string} が存在する")
 	public void couponExists(String couponCode) {
-		this.couponCode = new CouponCode(couponCode);
+		this.couponCode = couponCode;
 	}
 
 	/**
@@ -96,7 +100,7 @@ public class CouponSteps {
 	 */
 	@前提("クーポン {string} の最低購入金額は {int} 円である")
 	public void couponHasMinimumPurchaseAmount(String couponCode, int minimumPurchaseAmount) {
-		this.minimumPurchaseAmount = new Money(minimumPurchaseAmount);
+		this.minimumPurchaseAmount = minimumPurchaseAmount;
 	}
 
 	/**
@@ -107,7 +111,7 @@ public class CouponSteps {
 	 */
 	@前提("クーポン {string} の割引上限額は {int} 円である")
 	public void couponHasMaximumDiscountAmount(String couponCode, int maximumDiscountAmount) {
-		this.maximumDiscountAmount = new Money(maximumDiscountAmount);
+		this.maximumDiscountAmount = maximumDiscountAmount;
 	}
 
 	/**
@@ -118,7 +122,7 @@ public class CouponSteps {
 	 */
 	@前提("クーポン {string} の有効期限は {string} である")
 	public void couponExpiresOn(String couponCode, String expirationDate) {
-		this.expirationDate = new ExpirationDate(LocalDate.parse(expirationDate, DATE_FORMATTER));
+		this.expirationDate = LocalDate.parse(expirationDate, DATE_FORMATTER);
 	}
 
 	/**
@@ -331,13 +335,13 @@ public class CouponSteps {
 	}
 
 	/**
-	 * 背景で受け取った値からクーポンを得る。最初に必要になった時点で生成する。
+	 * 背景で受け取った値からクーポンを得る。最初に必要になった時点で構築する。
 	 *
 	 * @return クーポン
 	 */
 	private Coupon coupon() {
 		if (coupon == null) {
-			coupon = new Coupon(couponCode, minimumPurchaseAmount, maximumDiscountAmount, expirationDate);
+			coupon = couponFactory.create(couponCode, minimumPurchaseAmount, maximumDiscountAmount, expirationDate);
 		}
 		return coupon;
 	}

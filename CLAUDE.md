@@ -31,27 +31,11 @@ Java で実行します。
   一覧にして提示し、確認を得てから実装する
 - 確認を得た行は、実装の前に `docs/glossary.md` に追記する
 
-### 設計の方針
+### 設計は設計の規約に従う
 
-- 値オブジェクトは `record` で実装する
-- エンティティとドメインサービスは Lombok を使用する。使用するのは `@Getter`、
-  `@RequiredArgsConstructor`、`@EqualsAndHashCode` のみとし、`@Data` と `@Setter` は使用しない
-- `@EqualsAndHashCode` は識別子による同一性を表す場合に限って使用する。
-  `onlyExplicitlyIncluded = true` を指定し、識別子のフィールドに `@EqualsAndHashCode.Include` を付与する
-- エンティティには、業務上の判断を表すメソッドを持たせる
-- 買い物かごは、クーポンの適用とポイントの利用の状態を持つ。状態を変更するメソッドは、
-  `.feature` の「もし」と「かつ ポイントを … 利用する」に対応するものに限る
-- ドメイン層は Spring に依存させない。`@Component` などのアノテーションを付与しない
-- JPA の `@Entity` をドメインのエンティティに付与しない。永続化が必要になった場合は、
-  永続化用のクラスを別に用意する
-
-### パッケージ構成
-
-- 値オブジェクトとエンティティは `jp.co.fullness.coupon.domain.model` に配置する
-- ドメインサービスは `jp.co.fullness.coupon.domain.service` に配置する
-- `DomainException` は `jp.co.fullness.coupon.domain.exception` に配置する
-- ステップ定義と起動クラスは、テスト側の `jp.co.fullness.coupon` に配置する
-- 上記以外のパッケージを新たに作成する場合は、作成する前に確認する
+層の構成、各層に配置するクラスの役割、パッケージ構成は `docs/architecture.md` に記述しています。
+クラスやインターフェースを作成または変更する前に、必ず同ファイルを参照してください。
+同ファイルに記述の無い設計上の判断が必要になった場合は、案を提示して確認を得てください。
 
 ### コメントの方針
 
@@ -69,17 +53,6 @@ Java で実行します。
 - インデントはタブとする（Spring Initializr が生成した既存のコードに合わせる）
 - 1行は 120 文字以内とする
 
-### 例外の方針
-
-- 値オブジェクトやエンティティで、業務上の制約に反する値を渡された場合は
-  `DomainException` をスローする
-- `DomainException` は `RuntimeException` を継承する非検査例外とする
-- 例外のメッセージは開発者に向けたもので、日本語で記述する。`.feature` に記述された
-  エラーメッセージは利用者向けの文言であり、別物として扱う
-- クーポンを使えないことは業務上の正常な結果であり、例外ではない。
-  `CouponApplicationResult` で返す
-- ステップ定義では例外を捕捉しない
-
 ### ステップ定義
 
 - ステップ定義に業務ロジックを記述しない。判断はドメインサービスに持たせ、
@@ -91,6 +64,7 @@ Java で実行します。
   ドメインモデルのオブジェクトを生成する
 - `.feature` の文字列から `LocalDate` と `LocalDateTime` への変換はステップ定義で行う。
   書式は `DateTimeFormatter` の定数として定義する
+- ステップ定義では例外を捕捉しない
 
 ### テストの失敗
 
@@ -113,13 +87,17 @@ Web API とデータベースへの接続を追加するために加えたもの
 ```
 docs/
 ├── glossary.md                       対訳表
-└── decisions.md                      業務上の判断の記録
+├── decisions.md                      業務上の判断の記録
+└── architecture.md                   設計の規約
 src/
 ├── main/java/jp/co/fullness/coupon/
-│   └── domain/
-│       ├── model/                     値オブジェクト・エンティティ
-│       ├── service/                   ドメインサービス
-│       └── exception/                 DomainException
+│   ├── domain/
+│   │   ├── model/                     値オブジェクト・エンティティ
+│   │   ├── service/                   ドメインサービス
+│   │   ├── repository/                リポジトリのインターフェース
+│   │   ├── factory/                   ファクトリのインターフェースと実装クラス
+│   │   └── exception/                 DomainException
+│   └── shared/                        アダプタのインターフェース
 └── test/
     ├── java/jp/co/fullness/coupon/    ステップ定義と起動クラス
     └── resources/features/            .feature
