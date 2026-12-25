@@ -6,10 +6,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.jdbc.JdbcTestUtils;
-
-import io.cucumber.java.Before;
 import io.cucumber.java.ja.ならば;
 import io.cucumber.java.ja.もし;
 import io.cucumber.java.ja.前提;
@@ -24,14 +20,11 @@ import jp.co.fullness.coupon.domain.model.Money;
 import jp.co.fullness.coupon.domain.model.PointRate;
 import jp.co.fullness.coupon.domain.model.PointUsageResult;
 import jp.co.fullness.coupon.domain.model.Points;
-import jp.co.fullness.coupon.domain.repository.CouponRepository;
 import jp.co.fullness.coupon.domain.service.DiscountCalculationService;
-import lombok.RequiredArgsConstructor;
 
 /**
  * クーポンによる割引の適用のステップ定義。
  */
-@RequiredArgsConstructor
 public class CouponSteps {
 
 	/** .feature に記述された日付の書式 */
@@ -39,15 +32,6 @@ public class CouponSteps {
 
 	/** .feature に記述された日時の書式 */
 	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-	/** クーポンのテーブル名 */
-	private static final String COUPON_TABLE_NAME = "coupons";
-
-	/** クーポンのリポジトリ */
-	private final CouponRepository couponRepository;
-
-	/** テーブルを空にするために使用する JdbcTemplate */
-	private final JdbcTemplate jdbcTemplate;
 
 	/** 割引計算 */
 	private final DiscountCalculationService discountCalculationService = new DiscountCalculationService();
@@ -93,14 +77,6 @@ public class CouponSteps {
 
 	/** エラーメッセージ（最後に行った操作の結果から設定する） */
 	private String errorMessage;
-
-	/**
-	 * テーブルを空にする。
-	 */
-	@Before
-	public void clearCouponTable() {
-		JdbcTestUtils.deleteFromTables(jdbcTemplate, COUPON_TABLE_NAME);
-	}
 
 	/**
 	 * クーポン {string} が存在する。
@@ -210,7 +186,7 @@ public class CouponSteps {
 	 */
 	@もし("クーポン {string} を適用する")
 	public void applyCoupon(String couponCode) {
-		result = discountCalculationService.apply(findCoupon(couponCode), cart(), now);
+		result = discountCalculationService.apply(coupon(), cart(), now);
 		errorMessage = result.errorMessage();
 	}
 
@@ -221,7 +197,7 @@ public class CouponSteps {
 	 */
 	@前提("クーポン {string} を適用済みである")
 	public void couponIsApplied(String couponCode) {
-		result = discountCalculationService.apply(findCoupon(couponCode), cart(), now);
+		result = discountCalculationService.apply(coupon(), cart(), now);
 		errorMessage = result.errorMessage();
 	}
 
@@ -355,17 +331,15 @@ public class CouponSteps {
 	}
 
 	/**
-	 * 券種コードでクーポンをリポジトリから取得する。背景で受け取った値から、最初に必要になった時点で生成して保存する。
+	 * 背景で受け取った値からクーポンを得る。最初に必要になった時点で生成する。
 	 *
-	 * @param couponCode 券種コード
 	 * @return クーポン
 	 */
-	private Coupon findCoupon(String couponCode) {
+	private Coupon coupon() {
 		if (coupon == null) {
-			coupon = new Coupon(this.couponCode, minimumPurchaseAmount, maximumDiscountAmount, expirationDate);
-			couponRepository.save(coupon);
+			coupon = new Coupon(couponCode, minimumPurchaseAmount, maximumDiscountAmount, expirationDate);
 		}
-		return couponRepository.findByCouponCode(new CouponCode(couponCode)).orElseThrow();
+		return coupon;
 	}
 
 	/**
