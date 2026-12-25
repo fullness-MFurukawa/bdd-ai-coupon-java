@@ -16,7 +16,7 @@
 | クーポン | エンティティ | `Coupon` | | 識別子は券種コード |
 | 買い物かご | エンティティ | `Cart` | | |
 | 割引計算 | ドメインサービス | `DiscountCalculationService` | | |
-| クーポンを適用する | メソッド | `DiscountCalculationService` | `apply(Coupon, Cart, LocalDateTime)` | 戻り値は `CouponApplicationResult`、引数の名前は `coupon`、`cart`、`now`、ステップ定義はこれを呼び出す。判定は有効期限、最低購入金額の順に行い、両方を満たさない場合は有効期限切れのメッセージを返す。適用できない場合は `CouponApplicationResult.failure` を返し、買い物かごの状態は変更しない。適用できる場合は `calculateDiscount` で割引額を求めて `Cart.applyCoupon` を呼び出し、`CouponApplicationResult.success` を返す |
+| クーポンを適用する | メソッド | `DiscountCalculationService` | `apply(Coupon, Cart, LocalDateTime)` | 戻り値は `CouponApplicationResult`、引数の名前は `coupon`、`cart`、`now`、ステップ定義はこれを呼び出す。判定は有効期限、最低購入金額の順に行い、両方を満たさない場合は有効期限切れのメッセージを返す。適用できない場合は `CouponApplicationResult.failure` を返し、買い物かごの状態は変更しない。このとき、適用結果の支払金額は買い物かごの支払金額とする。適用できる場合は `calculateDiscount` で割引額を求めて `Cart.applyCoupon` を呼び出し、`CouponApplicationResult.success` を返す |
 | 割引額を計算する | メソッド | `DiscountCalculationService` | `calculateDiscount(Coupon, Cart)` | 戻り値は `Money`、引数の名前は `coupon`、`cart`。会員ランクの割引率を購入金額に適用し（`DiscountRate.applyTo`、端数は切り捨て）、割引上限額を超える場合は割引上限額とする |
 | クーポンが使えるか | メソッド | `DiscountCalculationService` | `canApply(Coupon, Cart, LocalDateTime)` | 戻り値は `boolean`、引数の名前は `coupon`、`cart`、`now`。`Coupon.isValidOn` と `Coupon.isSatisfiedBy` の両方が `true` の場合に `true` |
 | 金額が他の金額より少ないか | メソッド | `Money` | `isLessThan(Money)` | 戻り値は `boolean`、引数の名前は `other` |
@@ -24,7 +24,7 @@
 | 最低購入金額を満たすか | メソッド | `Coupon` | `isSatisfiedBy(Money)` | 引数は購入金額で、名前は `totalAmount`。購入金額が最低購入金額以上であれば `true` |
 | クーポンが有効期限内か | メソッド | `Coupon` | `isValidOn(LocalDateTime)` | 引数の名前は `dateTime`。引数の日時を日付に変換し、`ExpirationDate.isValidOn` に委譲する |
 | 同一のクーポンか | メソッド | `Coupon` | `equals`、`hashCode` | 券種コードが等しければ同一とみなす。`@EqualsAndHashCode(onlyExplicitlyIncluded = true)` と `couponCode` への `@EqualsAndHashCode.Include` で実装する |
-| 適用の失敗 | メソッド | `CouponApplicationResult` | `failure(String, Money)` | 静的ファクトリ。引数の名前は `errorMessage`、`totalAmount`。成否は `false`、割引率は 0%、割引額は 0 円、支払金額は購入金額、割引上限の適用とポイントの利用の解除は `false` とする |
+| 適用の失敗 | メソッド | `CouponApplicationResult` | `failure(String, Money)` | 静的ファクトリ。引数の名前は `errorMessage`、`paymentAmount`。成否は `false`、割引率は 0%、割引額は 0 円、支払金額は買い物かごの支払金額（購入金額からポイントによる値引き額を差し引いた金額）、割引上限の適用とポイントの利用の解除は `false` とする |
 | 最低購入金額未満のエラーメッセージ | 文言 | `DiscountCalculationService` | | 「{最低購入金額} 円以上のお買い上げでご利用いただけます」。金額はクーポンの最低購入金額から生成し、3桁ごとにカンマで区切る（例：5,000）。書式は `Locale.JAPAN` を指定して生成する |
 | 有効期限切れのエラーメッセージ | 文言 | `DiscountCalculationService` | | 「このクーポンは有効期限が切れています」 |
 | 適用の成功 | メソッド | `CouponApplicationResult` | `success(DiscountRate, Money, Money, boolean, boolean)` | 静的ファクトリ。引数の名前は `discountRate`、`discountAmount`、`paymentAmount`、`maximumDiscountApplied`、`pointUsageCancelled`。成否は `true`、エラーメッセージは `null` とする |
@@ -161,6 +161,53 @@
 （`docs/decisions.md` の 11）。「ポイントを利用しない」は、買い物かごの利用ポイントの初期値が 0 ポイントであるため、
 何もしません。「ポイントは {int} ポイントを {int} 円として計算する」で受け取った値は、「ポイントを {int} ポイント利用する」の
 ステップで `PointRate` の生成に使用します。
+
+### ドメイン層の単体テストのステップ定義
+
+ドメイン層の単体テストのステップ定義は、テスト側の `jp.co.fullness.coupon.domain` パッケージの `DomainSteps` クラスに
+記述します。起動クラスは、同じパッケージの `RunDomainTest` です。受け入れテストと同じステップ文には、
+同じメソッド名を使用します。`DomainSteps` で追加するステップは、次のとおりです。
+
+| 種別 | ステップ文 | メソッド名 |
+|---|---|---|
+| 前提 | 比較するクーポンは、券種コード {string}、最低購入金額 {int} 円、割引上限額 {int} 円、有効期限 {string} である | `otherCouponExists` |
+| 前提 | 既定のロケールは {string} である | `defaultLocaleIs` |
+| もし | クーポンを構築する | `createCoupon` |
+| もし | {int} 円の金額を生成する | `createMoney` |
+| もし | {int} パーセントの割引率を生成する | `createDiscountRate` |
+| もし | {int} ポイントの利用ポイントを生成する | `createPoints` |
+| もし | {int} ポイントを {int} 円とする換算率を生成する | `createPointRate` |
+| もし | 名称 {string} から会員ランクを得る | `findMembershipRank` |
+| もし | 支払金額を求める | `calculatePaymentAmount` |
+| もし | クーポン {string} が使えるかを判定する | `checkCanApply` |
+| ならば | 業務ルール違反になる | `domainExceptionIsThrown` |
+| ならば | クーポンの券種コードは {string} である | `couponCodeIs` |
+| ならば | クーポンの最低購入金額は {int} 円である | `minimumPurchaseAmountIs` |
+| ならば | クーポンの割引上限額は {int} 円である | `maximumDiscountAmountIs` |
+| ならば | クーポンの有効期限は {string} である | `expirationDateIs` |
+| ならば | 2つのクーポンは同一である | `couponsAreSame` |
+| ならば | 2つのクーポンは同一ではない | `couponsAreNotSame` |
+| ならば | 金額は {int} 円である | `moneyIs` |
+| ならば | 割引率は {int} パーセントである | `discountRateIs` |
+| ならば | 生成した利用ポイントは {int} ポイントである | `createdPointsIs` |
+| ならば | 換算率は {int} ポイントを {int} 円とする | `createdPointRateIs` |
+| ならば | 割引上限は適用されない | `maximumDiscountIsNotApplied` |
+| ならば | 適用結果の支払金額は {int} 円である | `resultPaymentAmountIs` |
+| ならば | クーポンは使える | `couponCanBeApplied` |
+| ならば | クーポンは使えない | `couponCannotBeApplied` |
+
+`DomainSteps` は、受け入れテストと同じフィールドに加えて、次のフィールドを保持します。
+
+| 用語 | フィールド | 型 | 設定するステップ |
+|---|---|---|---|
+| 比較するクーポン | `otherCoupon` | `Coupon` | 比較するクーポンは、… である |
+| 金額 | `money` | `Money` | {int} 円の金額を生成する |
+| 割引率 | `discountRate` | `DiscountRate` | {int} パーセントの割引率を生成する |
+| 利用ポイント | `points` | `Points` | {int} ポイントの利用ポイントを生成する |
+| ポイントの換算率 | `pointRate` | `PointRate` | {int} ポイントを {int} 円とする換算率を生成する |
+| クーポンが使えるか | `canApply` | `boolean` | クーポン {string} が使えるかを判定する |
+| 業務ルール違反 | `domainException` | `DomainException` | 操作のステップで `DomainException` がスローされた場合に設定する |
+| 変更前の既定のロケール | `originalLocale` | `Locale` | （フィールドの宣言時に取得し、シナリオの終了後に `restoreDefaultLocale` で元に戻す） |
 
 ## 補足
 

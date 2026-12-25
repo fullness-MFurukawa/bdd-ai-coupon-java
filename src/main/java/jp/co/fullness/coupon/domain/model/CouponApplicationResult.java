@@ -38,14 +38,14 @@ public record CouponApplicationResult(
 
 	/**
 	 * 適用の失敗。
-	 * 割引されないため、割引率は 0%、割引額は 0 円、支払金額は購入金額となる。
+	 * 割引されないため、割引率は 0%、割引額は 0 円、支払金額は買い物かごの支払金額となる。
 	 *
 	 * @param errorMessage エラーメッセージ
-	 * @param totalAmount 購入金額
+	 * @param paymentAmount 買い物かごの支払金額
 	 * @return 適用に失敗した適用結果
 	 */
-	public static CouponApplicationResult failure(String errorMessage, Money totalAmount) {
-		return new CouponApplicationResult(false, errorMessage, new DiscountRate(0), new Money(0), totalAmount,
+	public static CouponApplicationResult failure(String errorMessage, Money paymentAmount) {
+		return new CouponApplicationResult(false, errorMessage, new DiscountRate(0), new Money(0), paymentAmount,
 				false, false);
 	}
 
