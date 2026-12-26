@@ -43,13 +43,13 @@
 | ポイントを利用する | メソッド | `Cart` | `usePoints(Points, PointRate)` | 状態を変更する。引数の名前は `points`、`pointRate`。戻り値は `PointUsageResult`。クーポンの適用中は失敗し、状態を変更しない |
 | クーポン適用中か | メソッド | `Cart` | `isCouponApplied()` | 戻り値は `boolean` |
 | ポイント利用中か | メソッド | `Cart` | `isUsingPoints()` | 戻り値は `boolean`。利用ポイントが 1 以上であれば `true` |
-| クーポンのリポジトリ | リポジトリ | `CouponRepository` | | インターフェース。`domain.repository` に配置し、実装クラスはインフラストラクチャ層に配置する |
+| クーポンのリポジトリ | リポジトリ | `CouponRepository` | | インターフェイス。`domain.repository` に配置し、実装クラスはインフラストラクチャ層に配置する |
 | クーポンを保存する | メソッド | `CouponRepository` | `save(Coupon)` | 戻り値は `void`、引数の名前は `coupon`。クーポンの現在の状態を保存する。同じ券種コードのクーポンが保存済みの場合は、渡されたクーポンで置き換える。これは業務上の判断ではなく、クーポンの同一性が券種コードで決まることに基づく、リポジトリの設計上の取り決めである |
 | 券種コードでクーポンを取得する | メソッド | `CouponRepository` | `findByCouponCode(CouponCode)` | 戻り値は `Optional<Coupon>`、引数の名前は `couponCode`。該当するクーポンが無い場合は空の `Optional` を返す |
-| クーポンのファクトリ | ファクトリ | `CouponFactory` | | インターフェース。`domain.factory` に配置する |
+| クーポンのファクトリ | ファクトリ | `CouponFactory` | | インターフェイス。`domain.factory` に配置する |
 | クーポンのファクトリの実装 | ファクトリ | `CouponFactoryImpl` | | `CouponFactory` の実装クラス。`domain.factory` に配置し、Spring のアノテーションを付与しない |
 | クーポンを構築する | メソッド | `CouponFactory` | `create(String, long, long, LocalDate)` | 戻り値は `Coupon`、引数の名前は `couponCode`、`minimumPurchaseAmount`、`maximumDiscountAmount`、`expirationDate`。値オブジェクトを生成し、クーポンを構築する。制約に反する値の場合は、値オブジェクトが `DomainException` をスローする |
-| アダプタ | アダプタ | `Adapter<D, T>` | | インターフェース。`shared` に配置し、実装クラスは DTO を定義した層に配置する。型引数 `D` はドメインオブジェクト、`T` は他層の DTO を表す |
+| アダプタ | アダプタ | `Adapter<D, T>` | | インターフェイス。`shared` に配置し、実装クラスは DTO を定義した層に配置する。型引数 `D` はドメインオブジェクト、`T` は他層の DTO を表す |
 | ドメインオブジェクトから DTO に変換する | メソッド | `Adapter<D, T>` | `toDto(D)` | 戻り値は `T`、引数の名前は `domain` |
 | DTO からドメインオブジェクトに変換する | メソッド | `Adapter<D, T>` | `toDomain(T)` | 戻り値は `D`、引数の名前は `dto`。実装クラスは、ファクトリを呼び出して集約を構築する |
 | 業務ルール違反 | 例外 | `DomainException` | `DomainException(String)`、`DomainException(String, Throwable)` | `RuntimeException` を継承、値オブジェクトやエンティティの制約に反する値を渡された場合にスローする。原因となる例外を包む場合は第2のコンストラクタを使用する |

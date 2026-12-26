@@ -33,11 +33,13 @@ public class DiscountCalculationService {
 	public CouponApplicationResult apply(Coupon coupon, Cart cart, LocalDateTime now) {
 		// 有効期限が切れたクーポンは、金額の条件を確認するまでもなく使えないことを優先して伝える
 		if (!coupon.isValidOn(now)) {
+			// 買い物かごの支払金額と異なると、利用者に2通りの金額を示すことになるため、同じ金額とする
 			return CouponApplicationResult.failure(EXPIRED_ERROR_MESSAGE, cart.getPaymentAmount());
 		}
 		if (!coupon.isSatisfiedBy(cart.getTotalAmount())) {
 			String errorMessage = String.format(Locale.JAPAN, BELOW_MINIMUM_PURCHASE_ERROR_MESSAGE,
 					coupon.getMinimumPurchaseAmount().amount());
+			// 買い物かごの支払金額と異なると、利用者に2通りの金額を示すことになるため、同じ金額とする
 			return CouponApplicationResult.failure(errorMessage, cart.getPaymentAmount());
 		}
 		DiscountRate discountRate = cart.getMembershipRank().getDiscountRate();
