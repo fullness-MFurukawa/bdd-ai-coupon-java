@@ -22,6 +22,7 @@ Java と Cucumber-JVM で実行します。
 | 第3回 | [仕様から実装へ（Java編-①）——.feature を実行するコードを AI に生成させる](https://note.com/fullness_dev/n/n4b1c552f1686) |
 | 第4回 | [仕様から実装へ（Java編-②）——シナリオを成功させる処理を AI に生成させる](https://note.com/fullness_dev/n/na7f3a9d9780a) |
 | 第5回 | [仕様から実装へ（Java編-③）——残りのシナリオをすべて成功させる](https://note.com/fullness_dev/n/n6b59063a19d6) |
+| 第6回 | [仕様から実装へ（Java編-④）——単体テストも Gherkin で記述する](https://note.com/fullness_dev/n/n00e9aadb9599) |
 
 記事の公開時点のコードは、タグから取得できます。記事の手順に沿って実行する場合は、
 対応するタグをチェックアウトしてください。
@@ -32,6 +33,7 @@ cd bdd-ai-coupon-java
 git checkout v3   # 第3回の公開時点
 git checkout v4   # 第4回の公開時点
 git checkout v5   # 第5回の公開時点
+git checkout v6   # 第6回の公開時点
 ```
 
 | タグ | 状態 |
@@ -39,6 +41,7 @@ git checkout v5   # 第5回の公開時点
 | `v3` | ドメインモデルのスケルトンとステップ定義のひな型。15ステップが定義済みで、最初のステップが pending で停止する |
 | `v4` | ドメインモデルとステップ定義に処理を実装。シナリオ「購入金額が最低購入金額に 1 円足りない場合はクーポンを使えない」が成功する |
 | `v5` | 第2回で生成した .feature の全体（15シナリオ）を対象に実装。すべてのシナリオが成功する。業務上の判断を記録する `docs/decisions.md` を追加 |
+| `v6` | ドメイン層にリポジトリインターフェイスとファクトリを、共有のパッケージにアダプタインターフェイスを追加。ドメイン層の単体テストを Gherkin で作成し、受け入れテスト15件とドメイン層の単体テスト42件の、合計57件のシナリオが成功する。設計の規約 `docs/architecture.md` とテストの規約 `docs/testing.md` を追加 |
 
 ---
 
@@ -109,24 +112,34 @@ gradlew.bat test
 ```
 bdd-ai-coupon-java/
 ├── docs/
+│   ├── architecture.md                   設計の規約（層の構成と、各層に配置するクラスの役割）
+│   ├── testing.md                        テストの規約（テストの種類と配置、シナリオを作成する手順）
 │   ├── glossary.md                       対訳表（ユビキタス言語と実装名の対応）
 │   └── decisions.md                      業務上の判断の記録
 ├── src/
 │   ├── main/java/jp/co/fullness/coupon/
-│   │   └── domain/
-│   │       ├── model/                     値オブジェクト・エンティティ
-│   │       ├── service/                   ドメインサービス
-│   │       └── exception/                 DomainException
+│   │   ├── domain/
+│   │   │   ├── model/                     値オブジェクト・エンティティ
+│   │   │   ├── service/                   ドメインサービス
+│   │   │   ├── repository/                リポジトリインターフェイス
+│   │   │   ├── factory/                   ファクトリ（インターフェイスと実装クラス）
+│   │   │   └── exception/                 DomainException
+│   │   └── shared/                        アダプタインターフェイス
 │   └── test/
-│       ├── java/jp/co/fullness/coupon/    ステップ定義と起動クラス
-│       └── resources/features/            .feature
-├── CLAUDE.md                             Claude Code への指示（規約）
+│       ├── java/jp/co/fullness/coupon/
+│       │   ├── acceptance/                受け入れテストのステップ定義と起動クラス
+│       │   └── domain/                    ドメイン層の単体テストのステップ定義と起動クラス
+│       └── resources/features/
+│           ├── acceptance/                受け入れテストの .feature
+│           └── domain/                    ドメイン層の単体テストの .feature
+├── CLAUDE.md                             Claude Code への指示（共通の規約）
 └── build.gradle.kts
 ```
 
 ### 設計方針
 
-詳細は [CLAUDE.md](CLAUDE.md) に記述しています。主な方針は次のとおりです。
+共通の規約は [CLAUDE.md](CLAUDE.md) に、設計の規約は [docs/architecture.md](docs/architecture.md) に、
+テストの規約は [docs/testing.md](docs/testing.md) に記述しています。主な方針は次のとおりです。
 
 - 値オブジェクトは `record` で実装します
 - エンティティとドメインサービスは Lombok を使用します。`@Data` と `@Setter` は使用しません
@@ -135,6 +148,10 @@ bdd-ai-coupon-java/
 - クーポンを使えないことは業務上の正常な結果として `CouponApplicationResult` で返し、
   業務上の制約に反する値は `DomainException` で報告します
 - ドメイン層は Spring に依存させません
+- リポジトリはインターフェイスをドメイン層に定義し、実装クラスはインフラストラクチャ層に作成します
+- ファクトリはインターフェイスと実装クラスをドメイン層に配置し、値オブジェクトの生成とエンティティの集約の構築を行います
+- アダプタはインターフェイスを `shared` パッケージに定義し、DTO を定義した層が実装します
+- テストはすべて Gherkin で `.feature` に記述し、JUnit のテストクラスは Cucumber の起動クラスだけを作成します
 
 `build.gradle.kts` には、現時点で使用していない依存が含まれています。連載の後半で
 Web API とデータベースへの接続を追加するために加えたものです。
