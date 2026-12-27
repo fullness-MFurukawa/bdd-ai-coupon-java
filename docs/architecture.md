@@ -1,6 +1,6 @@
 # 設計の規約
 
-層の構成と、各層に配置するクラスの役割を定めます。クラスやインターフェイスを作成または
+層の構成と、各層に配置するクラスの役割を定義します。クラスやインターフェイスを作成または
 変更する前に、このファイルを参照してください。業務上の判断は `docs/decisions.md` に、
 名前は `docs/glossary.md` の対訳表に記述しています。
 
@@ -13,64 +13,64 @@
 
 上記以外の層は、まだ作成していません。層を追加するときに、この表に追記します。
 
-- ドメイン層のクラスからは、ほかの層のクラスを参照しない
+- ドメイン層のクラスからは、ほかの層のクラスを参照しない。
 - `shared` パッケージのクラスは、どの層からも参照できる。`shared` パッケージのクラスからは、
-  ほかの層のクラスを参照しない
-- ドメイン層は Spring に依存させない。`@Component` などのアノテーションを付与しない
+  ほかの層のクラスを参照しない。
+- ドメイン層は Spring に依存させない。`@Component` などのアノテーションを付与しない。
 
 ## ドメイン層
 
 ### 値オブジェクト、エンティティ、ドメインサービス
 
-- 値オブジェクトは `record` で実装する
+- 値オブジェクトは `record` で実装する。
 - エンティティとドメインサービスは Lombok を使用する。使用するのは `@Getter`、
-  `@RequiredArgsConstructor`、`@EqualsAndHashCode` のみとし、`@Data` と `@Setter` は使用しない
+  `@RequiredArgsConstructor`、`@EqualsAndHashCode` のみとし、`@Data` と `@Setter` は使用しない。
 - `@EqualsAndHashCode` は識別子による同一性を表す場合に限って使用する。
-  `onlyExplicitlyIncluded = true` を指定し、識別子のフィールドに `@EqualsAndHashCode.Include` を付与する
-- エンティティには、業務上の判断を表すメソッドを持たせる
+  `onlyExplicitlyIncluded = true` を指定し、識別子のフィールドに `@EqualsAndHashCode.Include` を付与する。
+- エンティティには、業務上の判断を表すメソッドを持たせる。
 - 買い物かごは、クーポンの適用とポイントの利用の状態を持つ。状態を変更するメソッドは、
-  `.feature` の「もし」と「かつ ポイントを … 利用する」に対応するものに限る
+  `.feature` の「もし」と「かつ ポイントを … 利用する」に対応するものに限る。
 - JPA の `@Entity` をドメインのエンティティに付与しない。永続化が必要になった場合は、
-  永続化用のクラスを別に用意する
+  永続化用のクラスを別に用意する。
 
 ### 例外
 
 - 値オブジェクトやエンティティで、業務上の制約に反する値を渡された場合は
-  `DomainException` をスローする
-- `DomainException` は `RuntimeException` を継承する非検査例外とする
+  `DomainException` をスローする。
+- `DomainException` は `RuntimeException` を継承する非検査例外とする。
 - 例外のメッセージは開発者に向けたもので、日本語で記述する。`.feature` に記述された
-  エラーメッセージは利用者向けの文言であり、別物として扱う
+  エラーメッセージは利用者向けの文言であり、別物として扱う。
 - クーポンを使えないことは業務上の正常な結果であり、例外ではない。
-  `CouponApplicationResult` で返す
+  `CouponApplicationResult` で返す。
 
 ### リポジトリ
 
 - リポジトリは、ドメインオブジェクトを保存および取得する。インターフェイスはドメイン層に定義し、
   引数と戻り値にはドメインのクラスだけを使用する。該当するものが無い場合は、`null` ではなく
-  `Optional` で返す。実装クラスはインフラストラクチャ層に配置する
+  `Optional` で返す。実装クラスはインフラストラクチャ層に配置する。
 
 ### ファクトリ
 
 - ファクトリは、エンティティの集約を構築する。インターフェイスと実装クラスの両方をドメイン層に
   配置する。引数には値オブジェクトではなく、保持する値（`String`、`long`、`LocalDate` など）を
-  受け取り、値オブジェクトの生成と集約の構築を行う
-- ファクトリの実装クラスには、`@Component` などの Spring のアノテーションを付与しない
+  受け取り、値オブジェクトの生成と集約の構築を行う。
+- ファクトリの実装クラスには、`@Component` などの Spring のアノテーションを付与しない。
 
 ## 共有
 
 ### アダプタ
 
 - アダプタは、他層の DTO とドメインオブジェクトを相互に変換する。インターフェイスは総称型を
-  使用して `shared` パッケージに定義し、実装クラスは DTO を定義した層に配置する
-- アダプタが DTO からドメインオブジェクトに変換するときは、ファクトリを呼び出して集約を構築する
+  使用して `shared` パッケージに定義し、実装クラスは DTO を定義した層に配置する。
+- アダプタが DTO からドメインオブジェクトに変換するときは、ファクトリを呼び出して集約を構築する。
 
 ## パッケージ構成
 
-- 値オブジェクトとエンティティは `jp.co.fullness.coupon.domain.model` に配置する
-- ドメインサービスは `jp.co.fullness.coupon.domain.service` に配置する
-- `DomainException` は `jp.co.fullness.coupon.domain.exception` に配置する
-- リポジトリインターフェイスは `jp.co.fullness.coupon.domain.repository` に配置する
-- ファクトリのインターフェイスと実装クラスは `jp.co.fullness.coupon.domain.factory` に配置する
-- アダプタインターフェイスは `jp.co.fullness.coupon.shared` に配置する
-- テストのステップ定義と起動クラスのパッケージは、`docs/testing.md` に従う
-- 上記以外のパッケージを新たに作成する場合は、作成する前に確認する
+- 値オブジェクトとエンティティは `jp.co.fullness.coupon.domain.model` に配置する。
+- ドメインサービスは `jp.co.fullness.coupon.domain.service` に配置する。
+- `DomainException` は `jp.co.fullness.coupon.domain.exception` に配置する。
+- リポジトリインターフェイスは `jp.co.fullness.coupon.domain.repository` に配置する。
+- ファクトリのインターフェイスと実装クラスは `jp.co.fullness.coupon.domain.factory` に配置する。
+- アダプタインターフェイスは `jp.co.fullness.coupon.shared` に配置する。
+- テストのステップ定義と起動クラスのパッケージは、`docs/testing.md` に従う。
+- 上記以外のパッケージを新たに作成する場合は、作成する前に確認する。
