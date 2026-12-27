@@ -6,7 +6,7 @@ import jp.co.fullness.coupon.domain.exception.DomainException;
 
 /**
  * 会員ランク。
- * 割引率は会員ランクごとに定め、すべてのクーポンで共通とする。
+ * 割引率は会員ランクごとに設定し、すべてのクーポンで共通とする。
  */
 public enum MembershipRank {
 
